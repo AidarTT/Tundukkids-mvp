@@ -294,3 +294,19 @@ h1, h2, h3, b { overflow-wrap: anywhere; }
 .scroll > .grad:only-child { min-height: 100%; padding-bottom: calc(24px + var(--bottom)) !important; }
 .phone.s-welcome, .phone.s-qr, .phone.s-pinSet, .phone.s-pinLogin, .phone.s-mode { background: linear-gradient(135deg, #3A5BFF, #8A4DFF 55%, #FF4FA3); }
 .phone.s-welcome .scroll, .phone.s-qr .scroll, .phone.s-pinSet .scroll, .phone.s-pinLogin .scroll, .phone.s-mode .scroll { padding-bottom: 0; }
+
+/* ===== iOS-приложение с главного экрана: без position:fixed у каркаса ===== */
+html.ios-app, html.ios-app body { position: static; inset: auto; height: auto; min-height: calc(100% + env(safe-area-inset-top, 0px)); overflow: hidden; }
+html.ios-app #stage { position: absolute; top: 0; left: 0; right: 0; bottom: auto; height: var(--app-h, 100vh); }
+
+/* ===== Кнопка перехода между функционалами (на всех экранах телефона) ===== */
+#segswitch { display: none; }
+@media (max-width: 760px), (hover: none) and (pointer: coarse) {
+  #segswitch { display: grid; place-items: center; position: fixed; right: 12px; bottom: calc(var(--bottom) + 92px); z-index: 65; width: 46px; height: 46px; border-radius: 23px; background: rgba(20,33,61,.72); color: #fff; font-size: 22px; font-weight: 800; box-shadow: 0 8px 20px rgba(20,33,61,.3); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  html.ios-app #segswitch { position: absolute; top: calc(var(--app-h) - var(--bottom) - 138px); bottom: auto; }
+  #segswitch:active { transform: scale(.94); }
+  #demo { z-index: 70; }
+  html.ios-app #demo { position: absolute; top: auto; bottom: auto; top: var(--app-h); transform: translateY(0); }
+  html.ios-app #demo.open { transform: translateY(-100%); }
+}
+html.ios-app #splash { position: absolute; bottom: auto; height: var(--app-h, 100vh); }

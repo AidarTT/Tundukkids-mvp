@@ -374,8 +374,7 @@ async function render() {
   document.querySelectorAll('#demo [data-demo=as],#demo [data-demo=parent]').forEach((x) => x.classList.toggle('on', x.dataset.demo === 'parent' ? parent : !parent && S.me?.id === x.dataset.id));
   const tc = parent ? '#1E5EF3' : !S.me ? '#3A5BFF' : { kids: '#FFC94D', teens: '#3A5BFF', senior: '#0B1530' }[S.me.mode];
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', tc);
-  const under = parent ? '#F4F6FB' : !S.me || ['welcome', 'qr', 'pinSet', 'pinLogin', 'mode'].includes(S.screen) ? '#C95BC9' : { kids: '#FF8DB5', teens: '#FFF1F8', senior: '#123A6B' }[S.me.mode];
-  if (matchMedia('(max-width: 599px)').matches && matchMedia('(max-width: 760px), (hover: none) and (pointer: coarse)').matches) { document.documentElement.style.backgroundColor = under; document.body.style.backgroundColor = under; }
+
   try {
     const html = await (parent ? screens.parent() : fn());
     $app.innerHTML = `<div class="scroll ${S.anim || ''}">${html}</div>`;
@@ -498,17 +497,33 @@ const $demo = document.getElementById('demo');
 // Высота приложения = реальная высота экрана. На iPhone в режиме приложения (с главного экрана)
 // innerHeight и 100% короче экрана на высоту статус-бара — снизу оставалась полоса.
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// В iOS-приложении с прозрачным статус-баром WebKit сдвигает «окно» для position:fixed на высоту статус-бара,
+// и всё, что прижато к низу, заканчивается на ~59pt выше края (баги WebKit 236445, 237961).
+// Поэтому там каркас не fixed: документ растягивается на полный экран, а высота берётся как максимум
+// из innerHeight, 100vh и размера экрана.
+const iosApp = standalone && isIOS;
+if (iosApp) document.documentElement.classList.add('ios-app');
+const probe = document.createElement('div');
+probe.style.cssText = 'position:absolute;top:0;left:0;width:1px;height:100vh;visibility:hidden;pointer-events:none';
 function fitHeight() {
   let h = window.innerHeight;
-  if (standalone && isIOS) {
+  if (iosApp) {
+    document.body.appendChild(probe);
+    const vh = probe.getBoundingClientRect().height; probe.remove();
     const portrait = window.innerHeight >= window.innerWidth;
     const sh = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
-    h = Math.max(h, sh);
+    h = Math.max(h, vh, sh);
   }
-  document.documentElement.style.setProperty('--app-h', `${h}px`);
+  document.documentElement.style.setProperty('--app-h', `${Math.round(h)}px`);
 }
 fitHeight();
 addEventListener('resize', fitHeight);
+// Переход между функционалами — с любого экрана: плавающая кнопка открывает выбор сегмента
+const $switch = document.createElement('button');
+$switch.id = 'segswitch'; $switch.type = 'button'; $switch.setAttribute('aria-label', 'Перейти в другой функционал');
+$switch.innerHTML = '<span>⇄</span>';
+document.body.appendChild($switch);
+$switch.addEventListener('click', (e) => { e.stopPropagation(); demoSheet(!$demo.classList.contains('open')); });
 addEventListener('orientationchange', () => setTimeout(fitHeight, 300));
 window.visualViewport?.addEventListener('resize', fitHeight);
 function demoSheet(open) { if (mobile) $demo.classList.toggle('open', open); }
@@ -536,7 +551,7 @@ $app.addEventListener('pointerdown', (e) => {
 });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => $app.addEventListener(t, () => clearTimeout(pressT)));
 $app.addEventListener('pointermove', (e) => { if (Math.hypot(e.clientX - px, e.clientY - py) > 10) clearTimeout(pressT); });
-document.addEventListener('pointerdown', (e) => { if ($demo.classList.contains('open') && !e.target.closest('#demo')) demoSheet(false); }, true);
+document.addEventListener('pointerdown', (e) => { if ($demo.classList.contains('open') && !e.target.closest('#demo,#segswitch')) demoSheet(false); }, true);
 
 // установка на главный экран
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
