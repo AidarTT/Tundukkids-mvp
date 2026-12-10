@@ -1,5 +1,5 @@
 // Оболочка приложения кэшируется, чтобы оно открывалось мгновенно, как нативное.
-const CACHE = 'tk-shell-v1';
+const CACHE = 'tk-shell-v2';
 const SHELL = ['/', '/index.html', '/styles.css', '/app.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/apple-touch-icon.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {

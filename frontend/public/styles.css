@@ -173,3 +173,34 @@ input, textarea { -webkit-user-select: text; user-select: text; font-size: 16px;
   #demo .demo-close { display: block; text-align: center; background: none; color: #6B7894; }
   #demo-log { max-height: 90px; }
 }
+
+/* ===== Градиентные фоны, как в прототипе v4 ===== */
+.scroll { background: transparent; }
+/* школьники: мягкий сиренево-розовый фон вместо белого */
+.phone.m-teens { background: radial-gradient(120% 60% at 100% 0%, rgba(138,77,255,.16), transparent 60%), radial-gradient(90% 50% at 0% 100%, rgba(255,79,163,.14), transparent 60%), linear-gradient(180deg, #F1EFFF 0%, #F6F1FF 50%, #FFF1F8 100%); }
+/* градиентная шапка внутренних экранов */
+.ghead { position: relative; overflow: hidden; padding: 0 20px 24px; border-radius: 0 0 32px 32px; margin-bottom: 16px; }
+.ghead .topbar { padding-left: 0; padding-right: 0; padding-bottom: 0; }
+.ghead::after { content: ''; position: absolute; right: -80px; top: -60px; width: 240px; height: 240px; border-radius: 50%; border: 6px solid rgba(255,255,255,.14); background: repeating-linear-gradient(90deg, transparent 0 56px, rgba(255,255,255,.1) 56px 60px), repeating-linear-gradient(0deg, transparent 0 56px, rgba(255,255,255,.1) 56px 60px); pointer-events: none; }
+.ghead .back { background: rgba(255,255,255,.2); color: #fff; box-shadow: none; }
+.hero + .pad > .card:first-child { position: relative; z-index: 1; }
+
+/* малыши: весь экран — тёплый градиент */
+.phone.m-kids { background: radial-gradient(80% 40% at 15% 0%, rgba(255,255,255,.45), transparent 70%), linear-gradient(170deg, #FFE68A 0%, #FFC163 38%, #FF9E8A 72%, #FF8DB5 100%); }
+.m-kids .ghead { background: transparent; color: var(--ink); border-radius: 0; margin-bottom: 6px; }
+.m-kids .ghead .back { background: #fff; color: var(--ink); box-shadow: 0 4px 12px rgba(0,0,0,.08); }
+.m-kids .ghead .small { opacity: .75; }
+.m-kids .ghead::after { border-color: rgba(255,255,255,.35); background: repeating-linear-gradient(90deg, transparent 0 56px, rgba(255,255,255,.3) 56px 60px), repeating-linear-gradient(0deg, transparent 0 56px, rgba(255,255,255,.3) 56px 60px); }
+.m-kids .section-title, .m-kids .scroll > .pad > .small.muted { color: var(--ink); }
+/* тесты малышей — голубо-сиреневый, альбом — бирюзово-сиреневый */
+.phone.m-kids.s-test { background: linear-gradient(180deg, #C8F1FF 0%, #D6D6FF 55%, #EBD3FF 100%); }
+.phone.m-kids.s-stickers { background: linear-gradient(180deg, #9FE9F2 0%, #BFD8FF 45%, #D6C8FF 100%); }
+.phone.m-kids.s-lessons { background: linear-gradient(170deg, #FFE68A 0%, #9FE3D0 55%, #9ED4FF 100%); }
+
+/* школьники: экран теста и урока — светлый с цветным свечением */
+.phone.m-teens.s-test, .phone.m-teens.s-lesson { background: radial-gradient(100% 45% at 100% 0%, rgba(58,91,255,.18), transparent 65%), linear-gradient(180deg, #F3F1FF, #FBF5FF); }
+
+/* родитель в Түндүке — фирменный синий сверху, мягкий фон */
+.phone.tunduk { background: linear-gradient(180deg, #EAF0FF 0%, #F4F6FB 40%); }
+.m-kids .hero .chip { background: rgba(255,255,255,.92); color: var(--ink); }
+.m-kids .hero h2 { text-shadow: 0 2px 0 rgba(0,0,0,.08); }

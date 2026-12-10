@@ -189,6 +189,8 @@ function tabbar(active) {
   return `<nav class="tabbar">${items.map(([id, e, l]) => `<button class="${id === active ? 'on' : ''}" data-go="${id}"><span>${e}</span>${l}</button>`).join('')}</nav>`;
 }
 function kidsnav(active) { return `<nav class="kidsnav">${[['home', '🏠'], ['lessons', '🎮'], ['stickers', '🧸']].map(([id, e]) => `<button class="${id === active ? 'on' : ''}" data-go="${id}">${e}</button>`).join('')}</nav>`; }
+// градиентная шапка экрана с орнаментом тюндюка, как в прототипе
+const head = (title, back = 'home', sub = '') => `<div class="ghead grad"><div class="topbar"><button class="back" data-go="${back}">←</button><div><h3 style="font-size:22px">${title}</h3>${sub ? `<div class="small" style="opacity:.85;margin-top:2px">${sub}</div>` : ''}</div></div></div>`;
 const top = (title, back = 'home') => `<div class="topbar"><button class="back" data-go="${back}">←</button><h3 style="font-size:20px">${title}</h3></div>`;
 const navFor = (id) => (S.me?.mode === 'kids' ? kidsnav(id) : tabbar(id));
 
@@ -196,7 +198,7 @@ const navFor = (id) => (S.me?.mode === 'kids' ? kidsnav(id) : tabbar(id));
 screens.diary = async () => {
   const d = await api('/api/diary');
   const kids = d.mode === 'kids';
-  return `${top(kids ? 'Мой дневник' : 'Дневник')}
+  return `${head(kids ? 'Мой дневник' : 'Дневник', 'home', 'оценки из «Күндөлүк»')}
     <div class="pad col">
       <div class="tiny muted">Источник: ${esc(d.source)} · обновлено ${new Date(d.updatedAt).toLocaleTimeString().slice(0, 5)}</div>
       ${d.grades.map((g) => `<div class="card row"><span class="ico">${kids ? (g.icon || '⭐') : '📘'}</span><div style="flex:1"><b>${esc(g.subject)}</b><div class="tiny muted">${esc(g.date)} · ${esc(g.teacher || '')}${g.kind ? ` · ${esc(g.kind)}` : ''}</div></div><span class="badge-num" style="${kids ? 'background:#FFF4D6;color:#E59A00;min-width:auto;padding:0 12px' : ''}">${g.value ?? esc(g.quality)}</span></div>`).join('') || '<p class="muted">Пока нет оценок</p>'}
@@ -207,7 +209,7 @@ screens.diary = async () => {
 // ---------- уроки и тесты ----------
 screens.lessons = async () => {
   const ls = await api('/api/lessons');
-  return `${top(S.me.mode === 'kids' ? 'Игры-уроки' : 'Уроки от учителя')}<div class="pad col">${ls.map((l) => `<button class="card row" style="text-align:left" data-go="lesson" data-id="${l.id}"><span class="ico" style="background:linear-gradient(135deg,${l.color[0]},${l.color[1]})">${l.emoji}</span><div style="flex:1"><b>${esc(l.title)}</b><div class="tiny muted">${esc(l.subject)} · ${esc(l.teacher)} · ${l.minutes} мин</div></div>${l.watched ? '✅' : '▶'}</button>`).join('')}</div>${navFor('lessons')}`;
+  return `${head(S.me.mode === 'kids' ? 'Игры-уроки' : 'Уроки от учителя', 'home', 'задано в «Күндөлүк»')}<div class="pad col">${ls.map((l) => `<button class="card row" style="text-align:left" data-go="lesson" data-id="${l.id}"><span class="ico" style="background:linear-gradient(135deg,${l.color[0]},${l.color[1]})">${l.emoji}</span><div style="flex:1"><b>${esc(l.title)}</b><div class="tiny muted">${esc(l.subject)} · ${esc(l.teacher)} · ${l.minutes} мин</div></div>${l.watched ? '✅' : '▶'}</button>`).join('')}</div>${navFor('lessons')}`;
 };
 screens.ort = screens.lessons;
 
@@ -308,13 +310,13 @@ screens.me = async () => {
 
 screens.style = async () => {
   const s = await api('/api/styles');
-  return `${top('Мой стиль', 'me')}<div class="pad"><p class="small muted">Темы открываются достижениями</p>
+  return `${head('Мой стиль', 'me', 'темы и рамки за достижения')}<div class="pad"><p class="small muted">Темы открываются достижениями</p>
     <div class="grid2" style="grid-template-columns:repeat(4,1fr);margin-top:12px">${s.themes.map((t) => `<button data-act="theme" data-id="${t.id}" style="text-align:center"><div style="height:72px;border-radius:22px;background:linear-gradient(135deg,${t.colors[0]},${t.colors[1]});display:grid;place-items:center;font-size:22px;${s.current === t.id ? 'outline:3px solid var(--ink);outline-offset:2px' : ''}">${t.open ? (s.current === t.id ? '✓' : '') : '🔒'}</div><div class="tiny" style="margin-top:6px;${t.open ? '' : 'color:var(--muted)'}">${esc(t.open ? t.name : t.need)}</div></button>`).join('')}</div></div>${navFor('me')}`;
 };
 
 screens.stickers = async () => {
   const s = await api('/api/styles');
-  return `${top('Мой альбом')}<div class="pad"><div class="card row"><span style="font-size:26px">🌟</span><div class="bar" style="flex:1"><i style="width:${(s.stickers.length / 30) * 100}%;background:linear-gradient(90deg,#FFD84D,#FF7BAC)"></i></div><b>${s.stickers.length} / 30</b></div>
+  return `${head('Мой альбом')}<div class="pad"><div class="card row"><span style="font-size:26px">🌟</span><div class="bar" style="flex:1"><i style="width:${(s.stickers.length / 30) * 100}%;background:linear-gradient(90deg,#FFD84D,#FF7BAC)"></i></div><b>${s.stickers.length} / 30</b></div>
     <div class="grid2" style="grid-template-columns:repeat(4,1fr);margin-top:14px">${[...s.stickers, '🔒', '🔒', '🔒', '🔒'].map((e) => `<div class="card" style="text-align:center;font-size:34px;padding:12px 0">${e}</div>`).join('')}</div>
     <h3 style="margin:18px 0 10px">Наряды для Илби</h3><div class="grid2" style="grid-template-columns:repeat(4,1fr)">${['🧢', '🎩', '👑', '🧣'].map((e, i) => `<div class="card" style="text-align:center;font-size:30px;${i > 1 ? 'opacity:.4' : ''}">${e}<div class="tiny">${i > 1 ? '🔒' : 'есть'}</div></div>`).join('')}</div>
     <button class="btn" style="margin-top:16px" data-go="rewards">Семейные призы ⭐</button></div>${kidsnav('stickers')}`;
@@ -322,11 +324,11 @@ screens.stickers = async () => {
 
 screens.books = async () => {
   const b = await api('/api/textbooks');
-  return `${top('Книжки')}<div class="pad col">${b.map((x) => `<div class="card row"><span class="ico" style="background:${x.cover};color:#fff">📖</span><div style="flex:1"><b>${esc(x.title)}</b><div class="tiny muted">${x.chapters} глав · ${esc(x.source)}</div></div><button class="chip soft" data-act="read" data-id="${x.id}">Читать</button></div>`).join('')}</div>${navFor('home')}`;
+  return `${head('Книжки', 'home', 'учебники и сказки')}<div class="pad col">${b.map((x) => `<div class="card row"><span class="ico" style="background:${x.cover};color:#fff">📖</span><div style="flex:1"><b>${esc(x.title)}</b><div class="tiny muted">${x.chapters} глав · ${esc(x.source)}</div></div><button class="chip soft" data-act="read" data-id="${x.id}">Читать</button></div>`).join('')}</div>${navFor('home')}`;
 };
 
-screens.path = async () => `${top('Мой путь')}<div class="pad col">${[['💻', 'IT и данные', 87], ['🩺', 'Медицина', 64], ['⚙️', 'Инженерия', 58]].map(([e, n, v]) => `<div class="card row"><span class="ico">${e}</span><div style="flex:1"><b>${n}</b><div class="bar" style="margin-top:8px"><i style="width:${v}%"></i></div></div><b class="head">${v}%</b></div>`).join('')}<p class="tiny muted">Мок: в бою — тест интересов и оценки из «Күндөлүк»</p></div>${tabbar('path')}`;
-screens.docs = async () => `${top('Документы')}<div class="pad col"><div class="card"><b>Справка с места учёбы</b><div class="tiny muted">для ОРТ · подпись школы · мок</div><canvas class="qr" id="qr" width="140" height="140" style="width:140px;height:140px;margin:12px 0"></canvas></div><div class="card small">📘 Табель · 1 четверть<br>🏅 Диплом олимпиады · химия</div><p class="tiny muted">Заказ справки 16+ — с подтверждением родителя в Түндүке</p></div>${tabbar('docs')}`;
+screens.path = async () => `${head('Мой путь', 'home', 'профориентация по интересам')}<div class="pad col">${[['💻', 'IT и данные', 87], ['🩺', 'Медицина', 64], ['⚙️', 'Инженерия', 58]].map(([e, n, v]) => `<div class="card row"><span class="ico">${e}</span><div style="flex:1"><b>${n}</b><div class="bar" style="margin-top:8px"><i style="width:${v}%"></i></div></div><b class="head">${v}%</b></div>`).join('')}<p class="tiny muted">Мок: в бою — тест интересов и оценки из «Күндөлүк»</p></div>${tabbar('path')}`;
+screens.docs = async () => `${head('Документы', 'home', 'справки с подписью школы')}<div class="pad col"><div class="card"><b>Справка с места учёбы</b><div class="tiny muted">для ОРТ · подпись школы · мок</div><canvas class="qr" id="qr" width="140" height="140" style="width:140px;height:140px;margin:12px 0"></canvas></div><div class="card small">📘 Табель · 1 четверть<br>🏅 Диплом олимпиады · химия</div><p class="tiny muted">Заказ справки 16+ — с подтверждением родителя в Түндүке</p></div>${tabbar('docs')}`;
 
 // ---------- родитель в Түндүке ----------
 screens.parent = async () => {
@@ -350,7 +352,9 @@ screens.parent = async () => {
 async function render() {
   const fn = screens[S.screen] || screens.welcome;
   const parent = S.view === 'parent';
-  $app.className = `phone ${parent ? 'tunduk' : ''} ${!parent && S.me ? `m-${S.me.mode} t-${S.me.theme}` : ''}`;
+  $app.className = `phone s-${parent ? 'parent' : S.screen} ${parent ? 'tunduk' : ''} ${!parent && S.me ? `m-${S.me.mode} t-${S.me.theme}` : ''}`;
+  const tc = parent ? '#1E5EF3' : !S.me ? '#3A5BFF' : { kids: '#FFC94D', teens: '#3A5BFF', senior: '#0B1530' }[S.me.mode];
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', tc);
   try {
     const html = await (parent ? screens.parent() : fn());
     $app.innerHTML = `<div class="scroll ${S.anim || ''}">${html}</div>`;
