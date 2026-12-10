@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: tundukkids-mvp
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: cd backend && npm ci
+    startCommand: cd backend && npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: TOKEN_SECRET
+        generateValue: true
+      - key: VOUCHER_SECRET
+        generateValue: true
+      - key: PARTNER_KEY
+        value: demo-partner-key
+      - key: DEV_TOOLS
+        value: "on"

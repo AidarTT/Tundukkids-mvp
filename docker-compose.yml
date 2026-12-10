@@ -1,0 +1,16 @@
+services:
+  app:
+    build: .
+    image: tundukkids-mvp:0.1.0
+    ports:
+      - "${PORT:-8080}:8080"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      TOKEN_SECRET: ${TOKEN_SECRET:-change-me-in-production}
+      VOUCHER_SECRET: ${VOUCHER_SECRET:-change-me-too}
+      PARTNER_KEY: ${PARTNER_KEY:-demo-partner-key}
+      SIMULATE_GRADES: ${SIMULATE_GRADES:-0}
+      DEV_TOOLS: ${DEV_TOOLS:-on}
+    restart: unless-stopped
