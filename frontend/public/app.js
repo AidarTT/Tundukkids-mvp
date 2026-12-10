@@ -334,7 +334,8 @@ screens.unis = async () => {
     <div class="pad col">
       <button class="card row" data-act="uniPassing" style="text-align:left;padding:12px 16px"><span class="switch ${f.passing ? 'on' : ''}"><i></i></span><span class="small" style="flex:1"><b>Прохожу на грант</b> по своему баллу</span><span class="tiny muted">${u.list.length}</span></button>
       ${u.list.map((x) => {
-        const p = x.programs[0];
+        // по направлению — его программа; иначе — лучшая, куда проходишь, или с самым низким порогом
+        const p = f.direction ? x.programs[0] : ([...x.programs].filter((y) => y.passes).sort((a, b) => b.grant - a.grant)[0] || [...x.programs].sort((a, b) => a.grant - b.grant)[0]);
         return `<button class="card" style="text-align:left" data-go="uni" data-id="${x.id}">
           <div class="row"><span class="ico" style="background:linear-gradient(135deg,${x.color[0]},${x.color[1]});color:#fff;font-family:var(--head);font-size:${x.short.length > 4 ? 11 : 14}px;font-weight:800">${esc(x.short)}</span><div style="flex:1;min-width:0"><b class="small" style="display:block;line-height:1.3">${esc(x.name)}</b><div class="tiny muted">${esc(x.city)} · ${esc(x.type)} · ${x.programs.length} прогр.</div></div></div>
           <div class="row between" style="margin-top:10px;gap:8px"><span class="tiny" style="min-width:0">${esc(p.title)}</span><span class="chip ${p.passes ? 'pass' : 'soft'} tiny" style="flex:none">${p.passes ? '✓ грант' : `грант от ${p.grant}`}</span></div>
