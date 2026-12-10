@@ -32,8 +32,12 @@ async function parentLogin() { if (!S.parentToken) S.parentToken = (await api('/
 // ---------- утилиты ----------
 function toast(text) { const t = document.getElementById('toast'); t.textContent = text; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); }
 function log(text) { const l = document.getElementById('demo-log'); const d = document.createElement('div'); d.textContent = `${new Date().toLocaleTimeString().slice(0, 5)} ${text}`; l.prepend(d); }
-function go(screen, params = {}) {
+const TABS = ['home', 'diary', 'lessons', 'ort', 'ranks', 'quests', 'rewards', 'me', 'books', 'path', 'docs'];
+function go(screen, params = {}, opts = {}) {
+  if (screen !== S.screen) S.anim = opts.back ? 'enter-back' : TABS.includes(screen) && TABS.includes(S.screen) ? '' : 'enter';
   S.screen = screen; S.params = params;
+  const tabSwitch = TABS.includes(screen) && TABS.includes(history.state?.screen);
+  if (!opts.fromHistory) { try { history[tabSwitch ? 'replaceState' : 'pushState']({ screen, params }, ''); } catch { /* */ } }
   if (screen === 'qr') { S.qr = null; S.qrConfirmed = false; startQr(); } // новая одноразовая сессия на каждый вход
   render();
 }
@@ -166,7 +170,7 @@ function kidsHome(h) {
 
 function seniorHome(h) {
   const m = h.me;
-  return `<div class="pad" style="padding-top:54px">
+  return `<div class="pad" style="padding-top:var(--top)">
     <div class="row between"><div><h2 style="font-size:22px;font-family:var(--body)">Доброе утро, ${esc(m.name)}</h2><div class="small muted">${esc(m.className)} · ${esc(m.school)} · ${esc(m.rank)}, ур. ${m.level}</div></div><button class="ico" style="background:linear-gradient(135deg,#2EE6C9,#3A5BFF)" data-go="ranks">👩</button></div>
     <div class="row grad" style="border-radius:28px;padding:20px;margin-top:18px;gap:18px">
       <div class="ring" style="--p:${h.ort.readiness};width:110px;height:110px"><div style="width:90px;height:90px;background:#1A3A8A;color:#fff;font-family:var(--head);font-size:26px">${Math.round(h.ort.readiness * 100)}%</div></div>
@@ -210,7 +214,7 @@ screens.ort = screens.lessons;
 screens.lesson = async () => {
   const l = await api(`/api/lessons/${S.params.id}`);
   S.lesson = l;
-  return `<div class="dark" style="height:290px;background:linear-gradient(135deg,#1A1F6B,${l.color[0]},${l.color[1]});color:#fff;position:relative;padding:54px 20px 20px">
+  return `<div class="dark" style="height:290px;background:linear-gradient(135deg,#1A1F6B,${l.color[0]},${l.color[1]});color:#fff;position:relative;padding:var(--top) 20px 20px">
       <button class="back" data-go="home">←</button>
       <div style="text-align:center;font-size:64px;margin-top:-6px">${l.emoji}</div>
       <button id="play" data-act="play" style="position:absolute;left:50%;top:150px;transform:translateX(-50%);width:64px;height:64px;border-radius:32px;background:#fff;color:${l.color[0]};font-size:24px">${l.watched ? '✓' : '▶'}</button>
@@ -349,7 +353,8 @@ async function render() {
   $app.className = `phone ${parent ? 'tunduk' : ''} ${!parent && S.me ? `m-${S.me.mode} t-${S.me.theme}` : ''}`;
   try {
     const html = await (parent ? screens.parent() : fn());
-    $app.innerHTML = `<div class="scroll">${html}</div>`;
+    $app.innerHTML = `<div class="scroll ${S.anim || ''}">${html}</div>`;
+    S.anim = '';
     // панели навигации и листы должны висеть поверх прокрутки
     $app.querySelectorAll('.tabbar,.kidsnav,.sheet').forEach((n) => $app.appendChild(n));
     const qr = $app.querySelector('#qr');
@@ -363,7 +368,7 @@ $app.addEventListener('click', async (ev) => {
   const el = ev.target.closest('[data-go],[data-act],[data-key],[data-choice]');
   if (!el) return;
   try {
-    if (el.dataset.go) return go(el.dataset.go, { id: el.dataset.id });
+    if (el.dataset.go) return go(el.dataset.go, { id: el.dataset.id }, { back: el.classList.contains('back') });
     if (el.dataset.key) return pinKey(el.dataset.key, el.dataset.kind);
     if (el.dataset.choice != null && S.test && !S.test.checked) { S.test.choice = Number(el.dataset.choice); return render(); }
     await actions[el.dataset.act]?.(el);
@@ -445,6 +450,8 @@ async function startQr() {
 document.getElementById('demo').addEventListener('click', async (ev) => {
   const b = ev.target.closest('[data-demo]'); if (!b) return;
   try {
+    if (b.dataset.demo === 'close') return demoSheet(false);
+    demoSheet(false);
     if (b.dataset.demo === 'parent') { S.view = S.view === 'parent' ? 'kid' : 'parent'; return render(); }
     if (b.dataset.demo === 'logout') { mem.del('tk-auth'); S.auth = null; S.me = null; S.qr = null; S.parentToken = null; S.view = 'kid'; return go('welcome'); }
     if (!S.me) return toast('Сначала войдите как ребёнок');
@@ -456,10 +463,63 @@ document.getElementById('demo').addEventListener('click', async (ev) => {
   } catch (e) { toast(e.message); }
 });
 
+// ---------- нативное поведение ----------
+const mobile = matchMedia('(max-width: 760px)').matches;
+const standalone = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
+const $demo = document.getElementById('demo');
+function demoSheet(open) { if (mobile) $demo.classList.toggle('open', open); }
+
+// системная кнопка/жест «назад» возвращает на предыдущий экран, а не закрывает приложение
+addEventListener('popstate', (e) => {
+  if ($demo.classList.contains('open')) { demoSheet(false); history.pushState(history.state, ''); return; }
+  const st = e.state; if (!st?.screen) return;
+  if (S.view === 'parent') { S.view = 'kid'; }
+  go(st.screen, st.params || {}, { back: true, fromHistory: true });
+});
+
+// без контекстного меню, выделения, лупы и масштабирования жестами
+addEventListener('contextmenu', (e) => { if (!e.target.closest('input,textarea')) e.preventDefault(); });
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
+
+// демо-панель на телефоне: долгое нажатие на экран
+let pressT = null, px = 0, py = 0, longFired = false;
+// после долгого нажатия «отпускание» не должно нажимать кнопку под пальцем
+$app.addEventListener('click', (e) => { if (longFired) { longFired = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+$app.addEventListener('pointerdown', (e) => {
+  px = e.clientX; py = e.clientY; clearTimeout(pressT); longFired = false;
+  pressT = setTimeout(() => { if (mobile) { navigator.vibrate?.(15); demoSheet(true); longFired = true; } }, 800);
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => $app.addEventListener(t, () => clearTimeout(pressT)));
+$app.addEventListener('pointermove', (e) => { if (Math.hypot(e.clientX - px, e.clientY - py) > 10) clearTimeout(pressT); });
+document.addEventListener('pointerdown', (e) => { if ($demo.classList.contains('open') && !e.target.closest('#demo')) demoSheet(false); }, true);
+
+// установка на главный экран
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+const $install = document.getElementById('install');
+const dismissed = () => { try { return localStorage.getItem('tk-install-off') === '1'; } catch { return false; } };
+function showInstall(text, action) {
+  if (standalone || !mobile || dismissed()) return;
+  $install.innerHTML = `<img src="/icons/icon-192.png" alt=""><div class="t"><b>Түндүк Kids</b>${text}</div>${action ? '<button data-i="go">Установить</button>' : ''}<button class="x" data-i="x">✕</button>`;
+  $install.hidden = false;
+  $install.onclick = async (e) => {
+    const b = e.target.closest('[data-i]'); if (!b) return;
+    if (b.dataset.i === 'go' && action) await action();
+    $install.hidden = true;
+    try { localStorage.setItem('tk-install-off', '1'); } catch { /* */ }
+  };
+}
+let deferred = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; showInstall('Установите приложение на телефон', async () => { deferred.prompt(); await deferred.userChoice; }); });
+if (/iphone|ipad|ipod/i.test(navigator.userAgent)) setTimeout(() => showInstall('Нажмите «Поделиться» ⬆︎, затем «На экран Домой»'), 2500);
+
 // ---------- старт ----------
 (async () => {
+  const t0 = Date.now();
   if (S.auth?.accessToken) {
-    try { S.me = await api('/api/me'); return go('home'); } catch { /* */ }
-  }
-  go(S.auth?.deviceId ? 'pinLogin' : 'welcome');
+    try { S.me = await api('/api/me'); go('home'); } catch { go(S.auth?.deviceId ? 'pinLogin' : 'welcome'); }
+  } else go(S.auth?.deviceId ? 'pinLogin' : 'welcome');
+  try { history.replaceState({ screen: S.screen, params: S.params }, ''); } catch { /* */ }
+  S.anim = '';
+  setTimeout(() => document.getElementById('splash').classList.add('hide'), Math.max(0, 700 - (Date.now() - t0)));
 })();
