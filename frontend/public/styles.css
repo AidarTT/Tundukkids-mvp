@@ -284,3 +284,13 @@ h1, h2, h3, b { overflow-wrap: anywhere; }
   .keypad button { height: 58px !important; font-size: 24px !important; }
   .s-pinSet img.mascot, .s-pinLogin img.mascot { width: 84px !important; }
 }
+/* быстрый вход в функционал на экранах входа (демо) */
+.segquick { margin-top: 16px; text-align: center; }
+.segquick span { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .8; margin-bottom: 8px; }
+.segquick div { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.segquick button { padding: 9px 12px; border-radius: 999px; background: rgba(255,255,255,.2); color: #fff; font-weight: 800; font-size: 13px; border: 1px solid rgba(255,255,255,.35); }
+.segquick button:active { background: rgba(255,255,255,.35); }
+/* экраны входа: градиент до самого низа экрана */
+.scroll > .grad:only-child { min-height: 100%; padding-bottom: calc(24px + var(--bottom)) !important; }
+.phone.s-welcome, .phone.s-qr, .phone.s-pinSet, .phone.s-pinLogin, .phone.s-mode { background: linear-gradient(135deg, #3A5BFF, #8A4DFF 55%, #FF4FA3); }
+.phone.s-welcome .scroll, .phone.s-qr .scroll, .phone.s-pinSet .scroll, .phone.s-pinLogin .scroll, .phone.s-mode .scroll { padding-bottom: 0; }

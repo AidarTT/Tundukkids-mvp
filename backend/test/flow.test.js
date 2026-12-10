@@ -1,4 +1,5 @@
 // Сквозной сценарий MVP: регистрация → режим по классу → оценка из «Күндөлүк» → тест → награда → ваучер.
+process.env.MOCK_PIN = 'off'; // здесь проверяется боевое поведение PIN
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildApp } from '../src/server.js';

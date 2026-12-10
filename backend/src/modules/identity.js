@@ -56,14 +56,27 @@ export default function identity(app, { db, services }) {
     return { ok: true, sessionId };
   });
 
+  // Демо-режим (DEV_TOOLS не 'off'): PIN моковый — подходят любые 4 цифры, без блокировок,
+  // а устройство восстанавливается после перезапуска сервера (данные мока живут в памяти).
+  const demo = () => process.env.DEV_TOOLS !== 'off' && process.env.MOCK_PIN !== 'off';
+  const pin4 = (pin) => /^\d{4}$/.test(String(pin ?? ''));
+  function ensureConsent(studentId) {
+    if (db.consents.has(studentId)) return;
+    const parent = [...db.parents.values()].find((p) => p.children.includes(studentId));
+    db.consents.set(studentId, { parentId: parent?.id, scopes: ['diary', 'textbooks', 'rewards'], rewardsNeedApproval: true, dailyMinutes: 60, givenAt: new Date().toISOString() });
+  }
+
   // 4. Ребёнок задаёт PIN — устройство привязывается к нему
   app.post('/api/auth/pin', async (req, reply) => {
     const { enrollToken, pin } = req.body || {};
     const t = verifyToken(enrollToken);
     if (!t || t.type !== 'enroll') return reply.code(401).send({ error: 'bad_enroll_token' });
     const st = db.students.get(t.sub);
-    const weak = weakPin(pin, Number(st.pin.slice(5, 9)) || null);
-    if (weak) return reply.code(400).send({ error: 'weak_pin', message: weak });
+    if (!pin4(pin)) return reply.code(400).send({ error: 'weak_pin', message: 'Нужно 4 цифры' });
+    if (!demo()) {
+      const weak = weakPin(pin, Number(st.pin.slice(5, 9)) || null);
+      if (weak) return reply.code(400).send({ error: 'weak_pin', message: weak });
+    }
     const refresh = randomBytes(24).toString('hex');
     db.devices.set(t.device, { studentId: t.sub, pinHash: hashPin(pin), failed: 0, lockedUntil: 0, refresh });
     return issue(t.sub, t.device, refresh);
@@ -71,9 +84,17 @@ export default function identity(app, { db, services }) {
 
   // Повторный вход по PIN
   app.post('/api/auth/login', async (req, reply) => {
-    const { deviceId, pin } = req.body || {};
-    const d = db.devices.get(deviceId);
-    if (!d) return reply.code(404).send({ error: 'device_unknown' });
+    const { deviceId, pin, studentId } = req.body || {};
+    let d = db.devices.get(deviceId);
+    if (demo()) {
+      if (!pin4(pin)) return reply.code(400).send({ error: 'wrong_pin', message: 'Нужно 4 цифры' });
+      if (!d && studentId && db.students.has(studentId) && deviceId) {
+        d = { studentId, pinHash: hashPin(String(pin)), failed: 0, lockedUntil: 0, refresh: '' };
+        db.devices.set(deviceId, d);
+      }
+      if (d) { ensureConsent(d.studentId); d.failed = 0; d.lockedUntil = 0; d.refresh = randomBytes(24).toString('hex'); return issue(d.studentId, deviceId, d.refresh); }
+    }
+    if (!d) return reply.code(404).send({ error: 'device_unknown', message: 'Устройство не найдено — войди заново через QR' });
     if (d.lockedUntil > Date.now()) return reply.code(423).send({ error: 'locked', message: 'PIN заблокирован — попроси родителя сбросить его в Түндүке' });
     if (!checkPin(String(pin), d.pinHash)) {
       d.failed += 1;
@@ -117,13 +138,10 @@ export default function identity(app, { db, services }) {
     const studentId = req.body?.studentId;
     const st = db.students.get(studentId);
     if (!st) return reply.code(404).send({ error: 'no_student' });
-    if (!db.consents.has(studentId)) {
-      const parent = [...db.parents.values()].find((p) => p.children.includes(studentId));
-      db.consents.set(studentId, { parentId: parent?.id, scopes: ['diary', 'textbooks', 'rewards'], rewardsNeedApproval: true, dailyMinutes: 60, givenAt: new Date().toISOString() });
-    }
+    ensureConsent(studentId);
     const deviceId = newId('dev');
     const refresh = randomBytes(24).toString('hex');
-    db.devices.set(deviceId, { studentId, pinHash: hashPin('2580'), failed: 0, lockedUntil: 0, refresh });
+    db.devices.set(deviceId, { studentId, pinHash: hashPin('1111'), failed: 0, lockedUntil: 0, refresh });
     return issue(studentId, deviceId, refresh);
   });
 

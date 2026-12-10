@@ -91,11 +91,24 @@ screens.qr = () => {
     </div>
     <p class="small" style="text-align:center;margin:16px 0;opacity:.85">Ждём подтверждения…</p>
     <button class="btn white" data-act="openParent">Демо: открыть Түндүк родителя</button>
+    ${segQuick()}
   </div>`;
 };
 
 screens.pinSet = () => pinScreen('Придумай PIN', '4 цифры. Не 1234 и не год рождения 😉', 'pinSet');
 screens.pinLogin = () => pinScreen('Введи PIN', S.auth?.name ? `Салам, ${esc(S.auth.name)}!` : 'Вход на этом устройстве', 'pinLogin');
+// Демо: войти сразу в нужный функционал (на экранах входа)
+const segQuick = () => `<div class="segquick"><span>Демо · войти как</span><div>${[['stu-aigerim', '👧', 'Малыши'], ['stu-nursultan', '🧑', 'Школьники'], ['stu-alina', '🎓', 'Старшие']].map(([id, e, t]) => `<button data-act="loginAs" data-id="${id}">${e} ${t}</button>`).join('')}</div></div>`;
+async function loginAs(studentId) {
+  const r = await api('/api/dev/login-as', { method: 'POST', body: { studentId } });
+  S.auth = { accessToken: r.accessToken, refresh: r.refresh, deviceId: r.deviceId, name: r.student?.name, studentId: r.student?.id };
+  mem.set('tk-auth', S.auth);
+  S.view = 'kid'; S.qr = null; S.test = null; S.pin = '';
+  S.me = await api('/api/me');
+  log(`Вход: ${S.me.name}`);
+  toast(`${S.me.name} · ${{ kids: 'Малыши', teens: 'Школьники', senior: 'Старшеклассники' }[S.me.mode]}`);
+  go('home');
+}
 function pinScreen(title, sub, kind) {
   return `<div class="grad" style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:24px">
     <img class="mascot" src="/img/ilbi-think.svg" alt="" style="width:min(120px,30vw);margin:0 auto">
@@ -103,7 +116,8 @@ function pinScreen(title, sub, kind) {
     <p class="small" style="text-align:center;opacity:.85;margin-top:8px">${sub}</p>
     <div class="dots">${[0, 1, 2, 3].map((i) => `<i class="${i < S.pin.length ? 'on' : ''}"></i>`).join('')}</div>
     <div class="keypad">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].map((k) => k ? `<button data-key="${k}" data-kind="${kind}">${k}</button>` : '<span></span>').join('')}</div>
-    <p class="tiny" style="text-align:center;opacity:.75;margin-top:18px">Забыл PIN? Сбросить может только родитель в Түндүке</p>
+    <p class="tiny" style="text-align:center;opacity:.85;margin-top:14px">Демо: подойдёт любой PIN из 4 цифр, например 1111</p>
+    ${segQuick()}
   </div>`;
 }
 
@@ -387,6 +401,7 @@ $app.addEventListener('click', async (ev) => {
 });
 
 const actions = {
+  async loginAs(el) { await loginAs(el.dataset.id); },
   async openParent() { S.view = 'parent'; render(); },
   async closeParent() { S.view = 'kid'; render(); },
   async confirm(el) {
@@ -437,8 +452,8 @@ async function pinKey(k, kind) {
   try {
     const r = kind === 'pinSet'
       ? await api('/api/auth/pin', { method: 'POST', body: { enrollToken: S.enrollToken, pin } })
-      : await api('/api/auth/login', { method: 'POST', body: { deviceId: S.auth?.deviceId, pin } });
-    S.auth = { accessToken: r.accessToken, refresh: r.refresh, deviceId: r.deviceId || S.auth.deviceId, name: r.student?.name };
+      : await api('/api/auth/login', { method: 'POST', body: { deviceId: S.auth?.deviceId, pin, studentId: S.auth?.studentId } });
+    S.auth = { accessToken: r.accessToken, refresh: r.refresh, deviceId: r.deviceId || S.auth.deviceId, name: r.student?.name, studentId: r.student?.id };
     mem.set('tk-auth', S.auth);
     S.me = await api('/api/me');
     go(kind === 'pinSet' ? 'mode' : 'home');
@@ -463,16 +478,7 @@ document.getElementById('demo').addEventListener('click', async (ev) => {
   try {
     if (b.dataset.demo === 'close') return demoSheet(false);
     demoSheet(false);
-    if (b.dataset.demo === 'as') {
-      const r = await api('/api/dev/login-as', { method: 'POST', body: { studentId: b.dataset.id } });
-      S.auth = { accessToken: r.accessToken, refresh: r.refresh, deviceId: r.deviceId, name: r.student?.name };
-      mem.set('tk-auth', S.auth);
-      S.view = 'kid'; S.qr = null; S.test = null;
-      S.me = await api('/api/me');
-      log(`Вход: ${S.me.name} · ${S.me.modeTitle || S.me.mode}`);
-      toast(`${S.me.name} · ${{ kids: 'Малыши', teens: 'Школьники', senior: 'Старшеклассники' }[S.me.mode]}`);
-      return go('home');
-    }
+    if (b.dataset.demo === 'as') return loginAs(b.dataset.id);
     if (b.dataset.demo === 'parent') { S.view = S.view === 'parent' ? 'kid' : 'parent'; return render(); }
     if (b.dataset.demo === 'logout') { mem.del('tk-auth'); S.auth = null; S.me = null; S.qr = null; S.parentToken = null; S.view = 'kid'; return go('welcome'); }
     if (!S.me) return toast('Сначала войдите как ребёнок');
