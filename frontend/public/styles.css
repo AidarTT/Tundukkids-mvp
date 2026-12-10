@@ -310,3 +310,27 @@ html.ios-app #stage { position: absolute; top: 0; left: 0; right: 0; bottom: aut
   html.ios-app #demo.open { transform: translateY(-100%); }
 }
 html.ios-app #splash { position: absolute; bottom: auto; height: var(--app-h, 100vh); }
+
+/* ===== Старшеклассники: ОРТ, профориентация, вузы ===== */
+.hscroll { display: flex; gap: 8px; overflow-x: auto; padding: 0 20px 14px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.hscroll::-webkit-scrollbar { display: none; }
+.hscroll .chip { flex: none; white-space: nowrap; }
+.chip.pass { background: rgba(46,230,201,.18); color: #0E8C7E; }
+.m-senior .chip.pass { color: #2EE6C9; }
+.m-senior .chip.solid { background: #2EE6C9; color: #0E1B3D; }
+.switch { width: 46px; height: 28px; border-radius: 14px; background: rgba(127,140,170,.35); position: relative; flex: none; transition: background .2s; }
+.switch i { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 11px; background: #fff; transition: left .2s; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+.switch.on { background: #2EE6C9; } .switch.on i { left: 21px; }
+.ortdots { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 18px; }
+.ortdots button { width: 30px; height: 30px; border-radius: 10px; font-size: 12px; font-weight: 800; background: rgba(127,140,170,.18); color: inherit; }
+.ortdots button.done { background: rgba(46,230,201,.25); }
+.ortdots button.cur { outline: 2px solid var(--accent); }
+#ortTimer { font-variant-numeric: tabular-nums; font-weight: 800; }
+#ortTimer.late { background: #FF5A5F; color: #fff; }
+.m-senior .opt { font-size: 16px; }
+.m-senior .btn.ghost { background: rgba(255,255,255,.08); color: #fff; }
+/* кнопка ⇄ — узкий язычок у правого края, не перекрывает карточки */
+@media (max-width: 760px), (hover: none) and (pointer: coarse) {
+  #segswitch { right: 0; width: 26px; height: 52px; border-radius: 14px 0 0 14px; font-size: 15px; bottom: auto; top: 46%; box-shadow: -4px 4px 14px rgba(20,33,61,.25); }
+  html.ios-app #segswitch { top: calc(var(--app-h) * .46); }
+}

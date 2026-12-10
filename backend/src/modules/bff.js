@@ -19,7 +19,7 @@ export default function bff(app, { db, ref, services }) {
       return { ...base, pet: { name: 'Илби', fullness: Math.min(3, doneToday + 1), joy: 3, hungry: doneToday === 0 }, lessons, tiles: ['diary', 'games', 'stickers', 'books'] };
     }
     if (me.mode === 'senior') {
-      return { ...base, today: diary.today, average: diary.average, ort: { readiness: 0.72, daysLeft: daysUntil('2027-05-16'), weakest: 'Практическая грамматика', predicted: 168 }, lessons };
+      return { ...base, today: diary.today, average: diary.average, ort: services.senior.ortSummary(id), lessons };
     }
     const prog = db.questProgress.get(`${id}:${new Date().toISOString().slice(0, 10)}`) || {};
     return { ...base, lessons, classQuest: { title: `Квест класса ${me.className}`, done: 340 + (prog['q-lessons'] || 0), target: 500, daysLeft: 2 } };

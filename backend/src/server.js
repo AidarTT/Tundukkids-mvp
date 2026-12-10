@@ -14,6 +14,7 @@ import diary from './modules/diary.js';
 import content from './modules/content.js';
 import rewards from './modules/rewards.js';
 import bff from './modules/bff.js';
+import senior from './modules/senior.js';
 import adapters from './adapters/mocks.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -35,7 +36,7 @@ export function buildApp(opts = {}) {
     if (n > LIMIT) return reply.code(429).send({ error: 'rate_limited' });
   });
 
-  for (const mod of [notify, game, profile, identity, diary, content, rewards, bff, adapters]) mod(app, ctx);
+  for (const mod of [notify, game, profile, identity, diary, content, rewards, senior, bff, adapters]) mod(app, ctx);
 
   app.get('/health', async () => ({ status: 'ok', version: '0.1.0', mode: 'mock' }));
 

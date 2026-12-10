@@ -32,7 +32,7 @@ async function parentLogin() { if (!S.parentToken) S.parentToken = (await api('/
 // ---------- утилиты ----------
 function toast(text) { const t = document.getElementById('toast'); t.textContent = text; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); }
 function log(text) { const l = document.getElementById('demo-log'); const d = document.createElement('div'); d.textContent = `${new Date().toLocaleTimeString().slice(0, 5)} ${text}`; l.prepend(d); }
-const TABS = ['home', 'diary', 'lessons', 'ort', 'ranks', 'quests', 'rewards', 'me', 'books', 'path', 'docs'];
+const TABS = ['home', 'diary', 'lessons', 'ort', 'ranks', 'quests', 'rewards', 'me', 'books', 'path', 'docs', 'unis'];
 function go(screen, params = {}, opts = {}) {
   if (screen !== S.screen) S.anim = opts.back ? 'enter-back' : TABS.includes(screen) && TABS.includes(S.screen) ? '' : 'enter';
   S.screen = screen; S.params = params;
@@ -195,15 +195,172 @@ function seniorHome(h) {
       <div style="flex:1"><b>Готовность к ОРТ</b><div class="tiny" style="opacity:.85;margin:4px 0 10px">до основного тура ${h.ort.daysLeft} дн. · слабое место: ${esc(h.ort.weakest)}</div><button class="btn white" style="height:40px;font-size:14px" data-go="ort">Пробный тест</button></div></div>
     <div class="small muted" style="margin:20px 0 8px">Сегодня</div>
     <div class="card">${h.today.map((r) => `<div class="list-row"><b style="color:#2EE6C9;width:52px" class="small">${r.time}</b><div style="flex:1"><b>${esc(r.subject)}</b><div class="tiny muted">${esc(r.room)}</div></div>${r.grade ? `<span class="badge-num">${r.grade}</span>` : ''}</div>`).join('')}</div>
-    <div class="grid2" style="margin-top:14px"><button class="card" style="text-align:left" data-go="path"><span style="font-size:24px">🧭</span><br><b class="small">Профориентация</b></button><button class="card" style="text-align:left" data-go="rewards"><span style="font-size:24px">🎟️</span><br><b class="small">Награды · 🪙 ${fmt(m.coins)}</b></button></div>
+    <div class="grid2" style="margin-top:14px">${[['path', '🧭', 'Профориентация', 'тест · 8 вопросов'], ['unis', '🏛️', 'Вузы', 'куда проходишь по баллу'], ['docs', '📄', 'Документы', 'справки и табель'], ['rewards', '🎟️', 'Награды', `🪙 ${fmt(m.coins)}`]].map(([id, e, t, sub]) => `<button class="card" style="text-align:left" data-go="${id}"><span style="font-size:24px">${e}</span><br><b class="small">${t}</b><div class="tiny muted">${sub}</div></button>`).join('')}</div>
     <div class="card row between" style="margin-top:14px"><span class="small muted">Средний балл за четверть</span><b class="head" style="font-size:22px">${h.average ?? '—'}</b></div>
   </div>${tabbar('home')}`;
 }
 
+
+// ================= СТАРШЕКЛАССНИКИ: ОРТ, профориентация, вузы =================
+const fmtDate = (iso) => new Date(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+const pctBar = (v, style = '') => `<div class="bar" style="${style}"><i style="width:${Math.round(v * 100)}%"></i></div>`;
+
+// ---------- ОРТ: подготовка ----------
+screens.ort = async () => {
+  const o = await api('/api/ort');
+  return `${head('Подготовка к ОРТ', 'home', `основной тур через ${o.daysLeft} дн. · ${fmtDate(o.examDate)}`)}
+    <div class="pad col">
+      <div class="card row" style="gap:16px">
+        <div class="ring" style="--p:${o.readiness};width:92px;height:92px;flex:none"><div style="width:74px;height:74px;background:var(--bg);color:var(--ink);font-family:var(--head);font-size:20px">${Math.round(o.readiness * 100)}%</div></div>
+        <div style="flex:1;min-width:0"><b>Готовность</b><div class="tiny muted" style="margin-top:4px">${o.best ? `лучший пробный: <b>${o.best}</b> из ${o.max}` : `прогноз: ~${o.predicted} из ${o.max}`}</div><div class="tiny muted">слабое место: ${esc(o.weakest)}</div></div>
+      </div>
+      <div class="grad" style="border-radius:26px;padding:20px">
+        <div class="tiny" style="opacity:.85;font-weight:800;letter-spacing:.08em">ПРОБНЫЙ ТЕСТ</div>
+        <h3 style="font-size:20px;margin:6px 0 4px">ОРТ · 4 раздела</h3>
+        <div class="small" style="opacity:.9">12 заданий · 20 минут · балл по шкале ОРТ</div>
+        <button class="btn white" style="margin-top:14px" data-act="ortStart">Начать пробный ОРТ</button>
+      </div>
+      <div class="section-title" style="margin:10px 0 0">Разделы</div>
+      <div class="card">${o.sections.map((x) => `<div class="list-row"><span class="ico" style="width:42px;height:42px;font-size:20px">${x.emoji}</span><div style="flex:1;min-width:0"><b class="small">${esc(x.title)}</b>${pctBar(x.mastery, 'margin-top:8px')}</div><b class="small">${Math.round(x.mastery * 100)}%</b></div>`).join('')}</div>
+      ${o.attempts.length ? `<div class="section-title" style="margin:10px 0 0">Мои попытки</div><div class="card">${o.attempts.map((a) => `<div class="list-row"><span class="small muted" style="width:64px">${fmtDate(a.at)}</span><div style="flex:1" class="small">${a.right} из ${a.total} верно</div><b class="head">${a.score}</b></div>`).join('')}</div>` : ''}
+      <button class="card row" data-go="unis" style="text-align:left"><span class="ico">🏛️</span><div style="flex:1"><b>Куда проходишь по баллу</b><div class="tiny muted">вузы и программы с грантами</div></div>›</button>
+    </div>${tabbar('ort')}`;
+};
+
+// ---------- ОРТ: прохождение ----------
+let ortTimer = null;
+function stopOrtTimer() { clearInterval(ortTimer); ortTimer = null; }
+function tickOrt() {
+  const el = document.getElementById('ortTimer');
+  if (!S.ort) return stopOrtTimer();
+  const left = Math.max(0, Math.round((S.ort.deadline - Date.now()) / 1000));
+  if (el) { el.textContent = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`; el.classList.toggle('late', left < 120); }
+  if (left === 0) { stopOrtTimer(); toast('Время вышло — проверяем ответы'); submitOrt(); }
+  if (S.screen !== 'ortTest') stopOrtTimer();
+}
+screens.ortTest = () => {
+  if (!S.ort) return screens.ort();
+  const o = S.ort; const q = o.trial.questions[o.i]; const sec = o.trial.sections.find((x) => x.key === q.section);
+  const n = o.trial.questions.length; const answered = Object.keys(o.answers).length;
+  setTimeout(() => { if (!ortTimer) ortTimer = setInterval(tickOrt, 500); tickOrt(); }, 0);
+  return `<div class="topbar"><button class="back" data-act="ortQuit">✕</button><div style="flex:1;min-width:0"><div class="tiny muted" style="font-weight:800">${sec.emoji} ${esc(sec.title).toUpperCase()}</div><div class="bar" style="margin-top:6px"><i style="width:${((o.i + 1) / n) * 100}%"></i></div></div><span class="chip soft" id="ortTimer">--:--</span></div>
+    <div class="pad">
+      <div class="tiny muted" style="font-weight:800;letter-spacing:.08em">ЗАДАНИЕ ${o.i + 1} ИЗ ${n}</div>
+      ${q.passage ? `<div class="card small" style="margin-top:10px;line-height:1.5">${esc(q.passage)}</div>` : ''}
+      <div class="card" style="margin:12px 0;font-family:var(--head);font-size:19px;line-height:1.35">${esc(q.q)}</div>
+      <div class="col" style="gap:10px">${q.options.map((t, i) => `<button class="opt ${o.answers[q.id] === i ? 'sel' : ''}" data-act="ortPick" data-id="${i}"><span class="tiny muted">${'АБВГ'[i]}</span> ${esc(t)}</button>`).join('')}</div>
+      <div class="row" style="margin-top:18px;gap:10px">
+        <button class="btn ghost" style="flex:1" data-act="ortPrev" ${o.i === 0 ? 'disabled' : ''}>← Назад</button>
+        ${o.i < n - 1 ? `<button class="btn" style="flex:1" data-act="ortNext">Далее →</button>` : `<button class="btn green" style="flex:1" data-act="ortFinish">Завершить</button>`}
+      </div>
+      <div class="ortdots">${o.trial.questions.map((x, i) => `<button class="${i === o.i ? 'cur' : ''} ${o.answers[x.id] != null ? 'done' : ''}" data-act="ortJump" data-id="${i}">${i + 1}</button>`).join('')}</div>
+      <p class="tiny muted" style="text-align:center;margin-top:8px">Отвечено ${answered} из ${n}</p>
+    </div>`;
+};
+async function submitOrt() {
+  if (!S.ort || S.ort.sending) return;
+  S.ort.sending = true; stopOrtTimer();
+  try {
+    S.ortResult = await api('/api/ort/trial', { method: 'POST', body: { answers: S.ort.answers } });
+    S.ort = null; S.me = await api('/api/me');
+    log(`Пробный ОРТ: ${S.ortResult.score} из ${S.ortResult.max}`);
+    go('ortResult');
+  } catch (e) { S.ort.sending = false; toast(e.message); }
+}
+
+// ---------- ОРТ: результат ----------
+screens.ortResult = () => {
+  const r = S.ortResult; if (!r) return screens.ort();
+  return `<div class="grad" style="padding:var(--top) 20px 24px;text-align:center;position:relative;border-radius:0 0 32px 32px">${r.right / r.total >= 0.75 ? confetti() : ''}
+      <div class="tiny" style="opacity:.85;font-weight:800;letter-spacing:.08em">ПРОБНЫЙ ОРТ</div>
+      <div style="font-family:var(--head);font-size:56px;line-height:1.1;margin-top:8px">${r.score}<span style="font-size:22px;opacity:.7"> / ${r.max}</span></div>
+      <div class="small" style="opacity:.9">${r.right} из ${r.total} верно · готовность ${Math.round(r.summary.readiness * 100)}%</div>
+      ${r.award ? `<div class="row" style="justify-content:center;margin-top:12px"><span class="chip">⚡ +${r.award.entry.xp} XP</span><span class="chip">🪙 +${r.award.entry.coins}</span></div>` : ''}
+    </div>
+    <div class="pad col" style="margin-top:16px">
+      <div class="card">${r.bySection.map((x) => `<div class="list-row"><span class="ico" style="width:42px;height:42px;font-size:20px">${x.emoji}</span><div style="flex:1;min-width:0"><b class="small">${esc(x.title)}</b>${pctBar(x.right / x.total, 'margin-top:8px')}</div><b class="small">${x.right}/${x.total}</b></div>`).join('')}</div>
+      <button class="card row" data-go="unis" style="text-align:left"><span class="ico">🏛️</span><div style="flex:1"><b>С таким баллом — грант в ${r.unisPassed} вуз${r.unisPassed === 1 ? 'е' : 'ах'}</b><div class="tiny muted">посмотреть программы</div></div>›</button>
+      <div class="section-title" style="margin:6px 0 0">Разбор ошибок</div>
+      ${r.review.filter((x) => !x.correct).map((x) => `<div class="card"><b class="small">${esc(x.q)}</b><div class="tiny" style="margin-top:8px;color:#FF8A8A">${x.chosen == null ? 'нет ответа' : `твой ответ: ${esc(x.options[x.chosen])}`}</div><div class="tiny" style="color:#2EE6C9">верно: ${esc(x.options[x.correctIndex])}</div><div class="tiny muted" style="margin-top:6px">${esc(x.explain)}</div></div>`).join('') || '<div class="card small">Ошибок нет — отлично! 🎉</div>'}
+      <div class="row" style="gap:10px"><button class="btn ghost" style="flex:1" data-go="ort">К подготовке</button><button class="btn" style="flex:1" data-act="ortStart">Ещё раз</button></div>
+    </div>${tabbar('ort')}`;
+};
+
+// ---------- Профориентация ----------
+screens.path = async () => {
+  const c = await api('/api/career');
+  if (!c) {
+    return `${head('Мой путь', 'home', 'профориентация')}
+      <div class="pad col">
+        <div class="grad" style="border-radius:26px;padding:22px">
+          <span style="font-size:40px">🧭</span>
+          <h3 style="font-size:21px;margin:8px 0 6px">Кем тебе быть?</h3>
+          <p class="small" style="opacity:.9">8 коротких вопросов об интересах. Покажем направления, специальности и вузы, куда ты проходишь по баллу ОРТ.</p>
+          <button class="btn white" style="margin-top:14px" data-act="careerStart">Пройти тест · 3 минуты</button>
+        </div>
+        <div class="card small muted">В бою к ответам добавятся оценки из «Күндөлүк» и результаты олимпиад — с согласия родителя.</div>
+      </div>${tabbar('path')}`;
+  }
+  const top = c.directions.slice(0, 3);
+  return `${head('Мой путь', 'home', `тест пройден ${fmtDate(c.at)}`)}
+    <div class="pad col">
+      <div class="grad" style="border-radius:26px;padding:20px"><div class="tiny" style="opacity:.85;font-weight:800;letter-spacing:.08em">ТЕБЕ ПОДХОДИТ</div><h3 style="font-size:22px;margin-top:6px">${top[0].emoji} ${esc(top[0].title)}</h3><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:10px">${top[0].specialties.map((x) => `<span class="chip">${esc(x)}</span>`).join('')}</div><button class="btn white" style="margin-top:14px" data-go="unis" data-id="${top[0].key}">Вузы по направлению</button></div>
+      <div class="section-title" style="margin:8px 0 0">Все направления</div>
+      ${c.directions.map((d) => `<button class="card" style="text-align:left" data-go="unis" data-id="${d.key}"><div class="row"><span class="ico">${d.emoji}</span><div style="flex:1;min-width:0"><b>${esc(d.title)}</b>${pctBar(d.pct / 100, 'margin-top:8px')}</div><b class="head">${d.pct}%</b></div><div class="tiny muted" style="margin-top:8px">${d.specialties.map(esc).join(' · ')}</div></button>`).join('')}
+      <button class="btn ghost" data-act="careerStart">Пройти заново</button>
+    </div>${tabbar('path')}`;
+};
+screens.career = () => {
+  if (!S.career) return screens.path();
+  const c = S.career; const q = c.quiz[c.i];
+  return `<div class="topbar"><button class="back" data-go="path">✕</button><div style="flex:1"><div class="bar"><i style="width:${((c.i + 1) / c.quiz.length) * 100}%"></i></div></div><span class="small muted">${c.i + 1}/${c.quiz.length}</span></div>
+    <div class="pad">
+      <div class="grad" style="border-radius:26px;padding:24px 20px;margin:8px 0 16px;font-family:var(--head);font-size:21px;line-height:1.3">${esc(q.q)}</div>
+      <div class="col" style="gap:10px">${q.options.map((t, i) => `<button class="opt ${c.answers[q.id] === i ? 'sel' : ''}" data-act="careerPick" data-id="${i}">${esc(t)}</button>`).join('')}</div>
+      ${c.i > 0 ? '<button class="btn ghost" style="margin-top:16px" data-act="careerPrev">← Предыдущий вопрос</button>' : ''}
+    </div>`;
+};
+
+// ---------- Вузы ----------
+screens.unis = async () => {
+  if (S.params.id) S.uniFilter = { ...(S.uniFilter || {}), direction: S.params.id };
+  const f = S.uniFilter || {};
+  const qs = new URLSearchParams({ ...(f.direction ? { direction: f.direction } : {}), ...(f.passing ? { passing: '1' } : {}) });
+  const u = await api(`/api/universities?${qs}`);
+  if (!f.direction && u.recommended && f.auto !== false) { S.uniFilter = { ...f, direction: u.recommended, auto: false }; return screens.unis(); }
+  const chip = (key, label, on) => `<button class="chip ${on ? 'solid' : 'soft'}" data-act="uniDir" data-id="${key}">${label}</button>`;
+  return `${head('Вузы Кыргызстана', 'home', `твой балл: ${u.myScore} (${u.scoreSource})`)}
+    <div class="hscroll">${chip('', 'Все', !f.direction)}${u.directions.map((d) => chip(d.key, `${d.emoji} ${esc(d.title)}`, f.direction === d.key)).join('')}</div>
+    <div class="pad col">
+      <button class="card row" data-act="uniPassing" style="text-align:left;padding:12px 16px"><span class="switch ${f.passing ? 'on' : ''}"><i></i></span><span class="small" style="flex:1"><b>Прохожу на грант</b> по своему баллу</span><span class="tiny muted">${u.list.length}</span></button>
+      ${u.list.map((x) => {
+        const p = x.programs[0];
+        return `<button class="card" style="text-align:left" data-go="uni" data-id="${x.id}">
+          <div class="row"><span class="ico" style="background:linear-gradient(135deg,${x.color[0]},${x.color[1]});color:#fff;font-family:var(--head);font-size:${x.short.length > 4 ? 11 : 14}px;font-weight:800">${esc(x.short)}</span><div style="flex:1;min-width:0"><b class="small" style="display:block;line-height:1.3">${esc(x.name)}</b><div class="tiny muted">${esc(x.city)} · ${esc(x.type)} · ${x.programs.length} прогр.</div></div></div>
+          <div class="row between" style="margin-top:10px;gap:8px"><span class="tiny" style="min-width:0">${esc(p.title)}</span><span class="chip ${p.passes ? 'pass' : 'soft'} tiny" style="flex:none">${p.passes ? '✓ грант' : `грант от ${p.grant}`}</span></div>
+        </button>`;
+      }).join('') || '<div class="card small muted">По фильтру ничего нет. Поднимите балл на пробном ОРТ или выключите фильтр.</div>'}
+      <p class="tiny muted">Проходные баллы и цены — условные (мок). В бою — данные вузов и ЦООМО.</p>
+    </div>${tabbar('unis')}`;
+};
+screens.uni = async () => {
+  const u = await api(`/api/universities/${S.params.id}`);
+  return `<div class="ghead" style="background:linear-gradient(135deg,${u.color[0]},${u.color[1]});color:#fff"><div class="topbar"><button class="back" data-go="unis">←</button><div style="min-width:0"><h3 style="font-size:20px">${esc(u.short)}</h3><div class="small" style="opacity:.85">${esc(u.city)} · ${esc(u.type)}</div></div></div><p class="small" style="margin-top:12px;opacity:.95;position:relative">${esc(u.name)}</p></div>
+    <div class="pad col">
+      <div class="card row between"><span class="small muted">Твой балл ОРТ</span><b class="head" style="font-size:22px">${u.myScore}</b></div>
+      <div class="section-title" style="margin:6px 0 0">Программы</div>
+      ${u.programs.map((p) => `<div class="card"><div class="row between" style="gap:8px"><b class="small" style="min-width:0">${esc(p.title)}</b><span class="chip ${p.passes ? 'pass' : 'soft'} tiny" style="flex:none">${p.passes ? '✓ проходишь' : `не хватает ${p.gap}`}</span></div>
+        <div class="tiny muted" style="margin-top:6px">${esc(p.directionTitle)}${u.career === p.direction ? ' · <b style="color:var(--accent)">твоё направление</b>' : ''}</div>
+        <div class="row" style="margin-top:10px;gap:16px"><div><div class="tiny muted">грант от</div><b>${p.grant}</b></div><div><div class="tiny muted">контракт в год</div><b>${p.contract ? `${fmt(p.contract)} сом` : 'нет, только грант'}</b></div></div>
+        ${pctBar(Math.min(1, u.myScore / p.grant), 'margin-top:10px')}</div>`).join('')}
+      <button class="btn" data-act="ortStart">Поднять балл: пробный ОРТ</button>
+    </div>${tabbar('unis')}`;
+};
+
 // ---------- навигация ----------
 function tabbar(active) {
   const senior = S.me?.mode === 'senior';
-  const items = senior ? [['home', '🏠', 'Главная'], ['ort', '📈', 'ОРТ'], ['path', '🧭', 'Путь'], ['docs', '📄', 'Документы'], ['me', '👤', 'Профиль']] : [['home', '🏠', 'Главная'], ['diary', '📒', 'Дневник'], ['lessons', '▶️', 'Уроки'], ['quests', '🎯', 'Квесты'], ['rewards', '🎁', 'Награды']];
+  const items = senior ? [['home', '🏠', 'Главная'], ['ort', '📈', 'ОРТ'], ['path', '🧭', 'Путь'], ['unis', '🏛️', 'Вузы'], ['me', '👤', 'Профиль']] : [['home', '🏠', 'Главная'], ['diary', '📒', 'Дневник'], ['lessons', '▶️', 'Уроки'], ['quests', '🎯', 'Квесты'], ['rewards', '🎁', 'Награды']];
   return `<nav class="tabbar">${items.map(([id, e, l]) => `<button class="${id === active ? 'on' : ''}" data-go="${id}"><span>${e}</span>${l}</button>`).join('')}</nav>`;
 }
 function kidsnav(active) { return `<nav class="kidsnav">${[['home', '🏠'], ['lessons', '🎮'], ['stickers', '🧸']].map(([id, e]) => `<button class="${id === active ? 'on' : ''}" data-go="${id}">${e}</button>`).join('')}</nav>`; }
@@ -229,7 +386,6 @@ screens.lessons = async () => {
   const ls = await api('/api/lessons');
   return `${head(S.me.mode === 'kids' ? 'Игры-уроки' : 'Уроки от учителя', 'home', 'задано в «Күндөлүк»')}<div class="pad col">${ls.map((l) => `<button class="card row" style="text-align:left" data-go="lesson" data-id="${l.id}"><span class="ico" style="background:linear-gradient(135deg,${l.color[0]},${l.color[1]})">${l.emoji}</span><div style="flex:1"><b>${esc(l.title)}</b><div class="tiny muted">${esc(l.subject)} · ${esc(l.teacher)} · ${l.minutes} мин</div></div>${l.watched ? '✅' : '▶'}</button>`).join('')}</div>${navFor('lessons')}`;
 };
-screens.ort = screens.lessons;
 
 screens.lesson = async () => {
   const l = await api(`/api/lessons/${S.params.id}`);
@@ -275,7 +431,7 @@ screens.result = () => {
 };
 
 // ---------- игровые экраны ----------
-const RULE_LABELS = { 'grade.5': 'пятёрка', 'grade.4': 'четвёрка', 'grade.quality': 'похвала учителя', 'lesson.watched': 'видео-урок', 'test.passed': 'тест 70%+', 'test.excellent': 'тест 90%+', 'chapter.read': 'глава учебника' };
+const RULE_LABELS = { 'grade.5': 'пятёрка', 'grade.4': 'четвёрка', 'grade.quality': 'похвала учителя', 'lesson.watched': 'видео-урок', 'test.passed': 'тест 70%+', 'test.excellent': 'тест 90%+', 'chapter.read': 'глава учебника', 'ort.trial': 'пробный ОРТ', 'career.done': 'профориентация' };
 screens.ranks = async () => {
   const g = await api('/api/game/profile'); const kids = S.me.mode === 'kids';
   const colors = [['#53E0B4', '#20C997'], ['#4FC3FF', '#3A5BFF'], ['#A58BFF', '#8A4DFF'], ['#FF8A3D', '#FF4FA3'], ['#FFD84D', '#C9932B']];
@@ -320,7 +476,7 @@ screens.me = async () => {
   const [g, ach] = await Promise.all([api('/api/game/profile'), api('/api/game/achievements')]);
   return `<div class="hero grad"><div class="row"><div class="ring" style="--p:${g.levelProgress}"><div>${S.me.mode === 'senior' ? '👩' : '😎'}</div></div><div><h2 style="font-size:20px">${esc(S.me.name)} ${esc(S.me.lastName[0])}.</h2><div class="small" style="opacity:.9">${esc(g.rank)} · уровень ${g.level}</div></div></div></div>
     <div class="pad col" style="margin-top:16px">
-      ${[['ranks', '🏆', 'Звания и уровни'], ['style', '🎨', 'Мой стиль'], ['diary', '📒', 'Дневник'], ['rewards', '🎁', 'Награды и ваучеры']].map(([id, e, t]) => `<button class="card row" style="text-align:left" data-go="${id}"><span class="ico">${e}</span><b style="flex:1">${t}</b>›</button>`).join('')}
+      ${[['ranks', '🏆', 'Звания и уровни'], ['style', '🎨', 'Мой стиль'], ['diary', '📒', 'Дневник'], ['rewards', '🎁', 'Награды и ваучеры'], ...(S.me.mode === 'senior' ? [['docs', '📄', 'Документы'], ['unis', '🏛️', 'Вузы']] : [])].map(([id, e, t]) => `<button class="card row" style="text-align:left" data-go="${id}"><span class="ico">${e}</span><b style="flex:1">${t}</b>›</button>`).join('')}
       <div class="section-title" style="margin:8px 0 0">Достижения</div>
       <div class="grid2">${ach.map((a) => `<div class="card" style="${a.got ? '' : 'opacity:.5'}"><span style="font-size:30px">${a.got ? a.emoji : '🔒'}</span><div class="small" style="font-weight:700;margin-top:6px">${esc(a.title)}</div></div>`).join('')}</div>
     </div>${tabbar('me')}`;
@@ -345,7 +501,6 @@ screens.books = async () => {
   return `${head('Книжки', 'home', 'учебники и сказки')}<div class="pad col">${b.map((x) => `<div class="card row"><span class="ico" style="background:${x.cover};color:#fff">📖</span><div style="flex:1"><b>${esc(x.title)}</b><div class="tiny muted">${x.chapters} глав · ${esc(x.source)}</div></div><button class="chip soft" data-act="read" data-id="${x.id}">Читать</button></div>`).join('')}</div>${navFor('home')}`;
 };
 
-screens.path = async () => `${head('Мой путь', 'home', 'профориентация по интересам')}<div class="pad col">${[['💻', 'IT и данные', 87], ['🩺', 'Медицина', 64], ['⚙️', 'Инженерия', 58]].map(([e, n, v]) => `<div class="card row"><span class="ico">${e}</span><div style="flex:1"><b>${n}</b><div class="bar" style="margin-top:8px"><i style="width:${v}%"></i></div></div><b class="head">${v}%</b></div>`).join('')}<p class="tiny muted">Мок: в бою — тест интересов и оценки из «Күндөлүк»</p></div>${tabbar('path')}`;
 screens.docs = async () => `${head('Документы', 'home', 'справки с подписью школы')}<div class="pad col"><div class="card"><b>Справка с места учёбы</b><div class="tiny muted">для ОРТ · подпись школы · мок</div><canvas class="qr" id="qr" width="140" height="140" style="width:140px;height:140px;margin:12px 0"></canvas></div><div class="card small">📘 Табель · 1 четверть<br>🏅 Диплом олимпиады · химия</div><p class="tiny muted">Заказ справки 16+ — с подтверждением родителя в Түндүке</p></div>${tabbar('docs')}`;
 
 // ---------- родитель в Түндүке ----------
@@ -400,6 +555,34 @@ $app.addEventListener('click', async (ev) => {
 });
 
 const actions = {
+  async ortStart() {
+    const trial = await api('/api/ort/trial');
+    S.ort = { trial, i: 0, answers: {}, deadline: Date.now() + trial.minutes * 60000 };
+    stopOrtTimer(); go('ortTest');
+  },
+  ortPick(el) { const q = S.ort.trial.questions[S.ort.i]; S.ort.answers[q.id] = Number(el.dataset.id); render(); },
+  ortNext() { S.ort.i = Math.min(S.ort.trial.questions.length - 1, S.ort.i + 1); render(); },
+  ortPrev() { S.ort.i = Math.max(0, S.ort.i - 1); render(); },
+  ortJump(el) { S.ort.i = Number(el.dataset.id); render(); },
+  async ortFinish() {
+    const left = S.ort.trial.questions.length - Object.keys(S.ort.answers).length;
+    if (left && !S.ort.confirm) { S.ort.confirm = true; toast(`Без ответа: ${left}. Нажми «Завершить» ещё раз`); return; }
+    await submitOrt();
+  },
+  ortQuit() { if (!S.ort?.quit) { S.ort.quit = true; toast('Выйти? Ответы не сохранятся. Нажми ✕ ещё раз'); return; } stopOrtTimer(); S.ort = null; go('ort', {}, { back: true }); },
+  async careerStart() { S.career = { quiz: await api('/api/career/quiz'), i: 0, answers: {} }; go('career'); },
+  async careerPick(el) {
+    const c = S.career; c.answers[c.quiz[c.i].id] = Number(el.dataset.id);
+    if (c.i < c.quiz.length - 1) { c.i += 1; return render(); }
+    const r = await api('/api/career', { method: 'POST', body: { answers: c.answers } });
+    S.career = null; S.me = await api('/api/me');
+    toast(`${r.directions[0].emoji} Тебе подходит: ${r.directions[0].title}`);
+    S.uniFilter = { direction: r.top, auto: false };
+    go('path');
+  },
+  careerPrev() { S.career.i = Math.max(0, S.career.i - 1); render(); },
+  uniDir(el) { S.uniFilter = { ...(S.uniFilter || {}), direction: el.dataset.id || '', auto: false }; S.params = {}; render(); },
+  uniPassing() { S.uniFilter = { ...(S.uniFilter || {}), passing: !(S.uniFilter || {}).passing, auto: false }; S.params = {}; render(); },
   async loginAs(el) { await loginAs(el.dataset.id); },
   async openParent() { S.view = 'parent'; render(); },
   async closeParent() { S.view = 'kid'; render(); },

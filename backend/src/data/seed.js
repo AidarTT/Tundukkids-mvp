@@ -140,7 +140,9 @@ export const rules = {
   'lesson.watched': { xp: 15, coins: 3, dailyLimit: 3 },
   'test.passed': { xp: 20, coins: 5 },
   'test.excellent': { xp: 30, coins: 10 },
-  'chapter.read': { xp: 10, coins: 2, dailyLimit: 5 }
+  'chapter.read': { xp: 10, coins: 2, dailyLimit: 5 },
+  'ort.trial': { xp: 40, coins: 10, dailyLimit: 2 },
+  'career.done': { xp: 30, coins: 10 }
 };
 export const xpPerLevel = 100;
 
