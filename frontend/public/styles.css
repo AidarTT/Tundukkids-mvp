@@ -256,9 +256,10 @@ h1, h2, h3, b { overflow-wrap: anywhere; }
 
 /* iOS в режиме приложения (с главного экрана): на всю высоту экрана, без зазора снизу.
    В браузере не применяется — там 100vh уходит под панель Safari. */
-@media (display-mode: standalone) {
-  html, body, #stage { height: 100vh; height: 100lvh; }
-  #stage { bottom: auto; }
+@media (max-width: 760px), (hover: none) and (pointer: coarse) {
+  /* высота задаётся из JS (--app-h): на iOS в режиме приложения CSS-высота короче экрана на статус-бар */
+  html, body { height: var(--app-h, 100%); }
+  #stage { bottom: auto; height: var(--app-h, 100%); }
 }
 @media (max-width: 760px), (hover: none) and (pointer: coarse) {
   #demo { max-height: 86vh; max-height: 86dvh; overflow-y: auto; overscroll-behavior: contain; }

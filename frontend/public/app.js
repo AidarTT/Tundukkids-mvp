@@ -360,6 +360,8 @@ async function render() {
   document.querySelectorAll('#demo [data-demo=as],#demo [data-demo=parent]').forEach((x) => x.classList.toggle('on', x.dataset.demo === 'parent' ? parent : !parent && S.me?.id === x.dataset.id));
   const tc = parent ? '#1E5EF3' : !S.me ? '#3A5BFF' : { kids: '#FFC94D', teens: '#3A5BFF', senior: '#0B1530' }[S.me.mode];
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', tc);
+  const under = parent ? '#F4F6FB' : !S.me || ['welcome', 'qr', 'pinSet', 'pinLogin', 'mode'].includes(S.screen) ? '#C95BC9' : { kids: '#FF8DB5', teens: '#FFF1F8', senior: '#123A6B' }[S.me.mode];
+  if (matchMedia('(max-width: 599px)').matches && matchMedia('(max-width: 760px), (hover: none) and (pointer: coarse)').matches) { document.documentElement.style.backgroundColor = under; document.body.style.backgroundColor = under; }
   try {
     const html = await (parent ? screens.parent() : fn());
     $app.innerHTML = `<div class="scroll ${S.anim || ''}">${html}</div>`;
@@ -486,6 +488,23 @@ document.getElementById('demo').addEventListener('click', async (ev) => {
 const mobile = matchMedia('(max-width: 760px), (hover: none) and (pointer: coarse)').matches;
 const standalone = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
 const $demo = document.getElementById('demo');
+
+// Высота приложения = реальная высота экрана. На iPhone в режиме приложения (с главного экрана)
+// innerHeight и 100% короче экрана на высоту статус-бара — снизу оставалась полоса.
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function fitHeight() {
+  let h = window.innerHeight;
+  if (standalone && isIOS) {
+    const portrait = window.innerHeight >= window.innerWidth;
+    const sh = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+    h = Math.max(h, sh);
+  }
+  document.documentElement.style.setProperty('--app-h', `${h}px`);
+}
+fitHeight();
+addEventListener('resize', fitHeight);
+addEventListener('orientationchange', () => setTimeout(fitHeight, 300));
+window.visualViewport?.addEventListener('resize', fitHeight);
 function demoSheet(open) { if (mobile) $demo.classList.toggle('open', open); }
 
 // системная кнопка/жест «назад» возвращает на предыдущий экран, а не закрывает приложение
