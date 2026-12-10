@@ -110,6 +110,23 @@ export default function identity(app, { db, services }) {
     return { ok: true };
   });
 
+  // Демо: мгновенный вход за любого ученика, чтобы показывать сегменты по очереди.
+  // Выключается переменной DEV_TOOLS=off — в бою этого нет.
+  app.post('/api/dev/login-as', async (req, reply) => {
+    if (process.env.DEV_TOOLS === 'off') return reply.code(404).send();
+    const studentId = req.body?.studentId;
+    const st = db.students.get(studentId);
+    if (!st) return reply.code(404).send({ error: 'no_student' });
+    if (!db.consents.has(studentId)) {
+      const parent = [...db.parents.values()].find((p) => p.children.includes(studentId));
+      db.consents.set(studentId, { parentId: parent?.id, scopes: ['diary', 'textbooks', 'rewards'], rewardsNeedApproval: true, dailyMinutes: 60, givenAt: new Date().toISOString() });
+    }
+    const deviceId = newId('dev');
+    const refresh = randomBytes(24).toString('hex');
+    db.devices.set(deviceId, { studentId, pinHash: hashPin('2580'), failed: 0, lockedUntil: 0, refresh });
+    return issue(studentId, deviceId, refresh);
+  });
+
   function issue(studentId, deviceId, refresh) {
     const st = db.students.get(studentId);
     return { accessToken: signToken({ role: 'student', sub: studentId, device: deviceId }), refresh, deviceId, student: { id: st.id, name: st.name } };

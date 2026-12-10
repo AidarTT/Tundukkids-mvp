@@ -65,7 +65,7 @@ const screens = {};
 
 screens.welcome = () => `
   <div class="grad" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;position:relative">
-    <div class="bounce" style="font-size:120px">🐆</div>
+    <img class="mascot bounce" src="/img/ilbi.svg" alt="Илби" style="width:min(220px,52vw)">
     <h1 style="font-size:44px;margin-top:8px">Түндүк</h1>
     <span class="chip solid" style="font-family:var(--head);letter-spacing:.3em;margin-top:8px">KIDS</span>
     <p style="margin-top:18px;opacity:.9">Окуу — оюн. Учёба — игра.</p>
@@ -98,7 +98,7 @@ screens.pinSet = () => pinScreen('Придумай PIN', '4 цифры. Не 123
 screens.pinLogin = () => pinScreen('Введи PIN', S.auth?.name ? `Салам, ${esc(S.auth.name)}!` : 'Вход на этом устройстве', 'pinLogin');
 function pinScreen(title, sub, kind) {
   return `<div class="grad" style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:24px">
-    <div style="text-align:center;font-size:72px">🐆</div>
+    <img class="mascot" src="/img/ilbi-think.svg" alt="" style="width:min(120px,30vw);margin:0 auto">
     <h2 style="text-align:center;font-size:26px;margin-top:8px">${title}</h2>
     <p class="small" style="text-align:center;opacity:.85;margin-top:8px">${sub}</p>
     <div class="dots">${[0, 1, 2, 3].map((i) => `<i class="${i < S.pin.length ? 'on' : ''}"></i>`).join('')}</div>
@@ -133,7 +133,11 @@ screens.home = async () => {
   const h = S.home; const m = h.me;
   if (m.mode === 'kids') return kidsHome(h);
   if (m.mode === 'senior') return seniorHome(h);
+  const diary = await api('/api/diary').catch(() => null);
+  const last = (diary?.grades || []).slice(0, 3);
   return `${teensHero(m, h)}
+    ${last.length ? `<div class="section-title">Дневник <button class="chip soft tiny" data-go="diary">все оценки ›</button></div>
+    <div class="pad"><button class="card" data-go="diary" style="width:100%;text-align:left;padding:6px 16px">${last.map((g) => `<div class="list-row"><span class="ico" style="width:40px;height:40px;font-size:18px">📘</span><div style="flex:1;min-width:0"><b class="small">${esc(g.subject)}</b><div class="tiny muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(g.date)} · ${esc(g.teacher || '')}</div></div><span class="badge-num">${g.value ?? esc(g.quality || '')}</span></div>`).join('')}</button></div>` : ''}
     <div class="section-title">Задано учителем <span class="chip soft tiny">«Күндөлүк»</span></div>
     <div class="grid2 pad">${h.lessons.map((l) => `<button class="lesson-card" style="background:linear-gradient(135deg,${l.color[0]},${l.color[1]})" data-go="lesson" data-id="${l.id}">
       <div class="row between"><span style="width:44px;height:44px;border-radius:22px;background:#fff;display:grid;place-items:center;color:${l.color[0]}">${l.watched ? '✓' : '▶'}</span><span style="font-size:28px">${l.emoji}</span></div>
@@ -146,7 +150,7 @@ screens.home = async () => {
 
 function teensHero(m, h) {
   return `<div class="hero grad">
-    <div class="row"><button class="ring" style="--p:${m.levelProgress}" data-go="ranks"><div>😎</div></button>
+    <div class="row"><button class="ring" style="--p:${m.levelProgress}" data-go="me" aria-label="Мой профиль"><div>😎</div></button>
       <div style="flex:1"><h2 style="font-size:19px">Салам, ${esc(m.name)}!</h2><button class="small" style="opacity:.9;margin-top:4px" data-go="ranks">${esc(m.rank)} · уровень ${m.level} · все звания ›</button><div><span class="chip tiny" style="margin-top:8px">${esc(m.className)} · ${esc(m.school)}</span></div></div></div>
     <div class="row" style="margin-top:16px"><span class="chip">🔥 ${m.streak} дней</span><span class="chip">🪙 ${fmt(m.coins)}</span><span class="chip">⚡ ${fmt(m.xp)} XP</span></div>
     ${h.latestGrade ? `<button class="row" data-go="diary" style="margin-top:14px;width:100%;background:rgba(255,255,255,.16);border-radius:18px;padding:12px;text-align:left"><span style="font-size:22px">📒</span><div><b class="small">Новая оценка: ${esc(h.latestGrade.subject)} — ${h.latestGrade.value ?? esc(h.latestGrade.quality)}</b><div class="tiny" style="opacity:.8">из «Күндөлүк» · обновлено ${new Date(h.updatedAt).toLocaleTimeString().slice(0, 5)}</div></div></button>` : ''}
@@ -157,7 +161,7 @@ function kidsHome(h) {
   const m = h.me; const p = h.pet;
   return `<div class="hero grad" style="padding-bottom:30px;border-radius:0 0 40px 40px">
     <div class="row between"><button class="chip" style="background:#fff;color:var(--ink);font-size:18px" data-go="ranks">👧 ⭐ ${m.coins}</button><button class="chip" style="background:#fff;font-size:22px" data-act="speak">🔊</button></div>
-    <div class="row" style="margin-top:12px"><div class="bounce" style="font-size:110px">🐆</div>
+    <div class="row" style="margin-top:12px"><img class="mascot bounce" src="/img/${p.hungry ? 'ilbi-think' : 'ilbi-cheer'}.svg" alt="Илби" style="width:min(150px,38vw);flex:none">
       <div class="col" style="gap:8px"><div class="card" style="color:var(--ink);font-weight:900;font-family:var(--head)">${p.hungry ? 'Я проголодался! Сыграем? 🍎' : 'Спасибо! Я сыт 💛'}</div><div class="small" style="font-weight:800">Сытость ${'🍎'.repeat(p.fullness)}${'⚪'.repeat(3 - p.fullness)}</div></div></div>
   </div>
   <div class="grid2 pad" style="margin-top:18px">
@@ -185,7 +189,7 @@ function seniorHome(h) {
 // ---------- навигация ----------
 function tabbar(active) {
   const senior = S.me?.mode === 'senior';
-  const items = senior ? [['home', '🏠', 'Главная'], ['ort', '📈', 'ОРТ'], ['path', '🧭', 'Путь'], ['docs', '📄', 'Документы'], ['me', '👤', 'Профиль']] : [['home', '🏠', 'Главная'], ['lessons', '▶️', 'Уроки'], ['quests', '🎯', 'Квесты'], ['rewards', '🎁', 'Награды'], ['me', '😎', 'Я']];
+  const items = senior ? [['home', '🏠', 'Главная'], ['ort', '📈', 'ОРТ'], ['path', '🧭', 'Путь'], ['docs', '📄', 'Документы'], ['me', '👤', 'Профиль']] : [['home', '🏠', 'Главная'], ['diary', '📒', 'Дневник'], ['lessons', '▶️', 'Уроки'], ['quests', '🎯', 'Квесты'], ['rewards', '🎁', 'Награды']];
   return `<nav class="tabbar">${items.map(([id, e, l]) => `<button class="${id === active ? 'on' : ''}" data-go="${id}"><span>${e}</span>${l}</button>`).join('')}</nav>`;
 }
 function kidsnav(active) { return `<nav class="kidsnav">${[['home', '🏠'], ['lessons', '🎮'], ['stickers', '🧸']].map(([id, e]) => `<button class="${id === active ? 'on' : ''}" data-go="${id}">${e}</button>`).join('')}</nav>`; }
@@ -203,7 +207,7 @@ screens.diary = async () => {
       <div class="tiny muted">Источник: ${esc(d.source)} · обновлено ${new Date(d.updatedAt).toLocaleTimeString().slice(0, 5)}</div>
       ${d.grades.map((g) => `<div class="card row"><span class="ico">${kids ? (g.icon || '⭐') : '📘'}</span><div style="flex:1"><b>${esc(g.subject)}</b><div class="tiny muted">${esc(g.date)} · ${esc(g.teacher || '')}${g.kind ? ` · ${esc(g.kind)}` : ''}</div></div><span class="badge-num" style="${kids ? 'background:#FFF4D6;color:#E59A00;min-width:auto;padding:0 12px' : ''}">${g.value ?? esc(g.quality)}</span></div>`).join('') || '<p class="muted">Пока нет оценок</p>'}
       ${d.average ? `<div class="card row between"><b>Средний балл</b><b class="head">${d.average}</b></div>` : ''}
-    </div>${navFor('home')}`;
+    </div>${navFor('diary')}`;
 };
 
 // ---------- уроки и тесты ----------
@@ -248,7 +252,7 @@ screens.test = () => {
 screens.result = () => {
   const r = S.result; const pct = r.right / r.total;
   return `<div class="grad" style="flex:1;padding:60px 20px 24px;text-align:center;position:relative">${confetti()}
-    <div class="ring" style="--p:${pct};width:170px;height:170px;margin:0 auto"><div style="width:140px;height:140px;background:transparent;color:#fff;font-family:var(--head);font-size:44px;background:rgba(0,0,0,.08)">${r.right}/${r.total}</div></div>
+    ${S.me?.mode === 'kids' ? '<img class="mascot bounce" src="/img/ilbi-cheer.svg" alt="" style="width:min(200px,50vw);margin:0 auto 8px">' : ''}<div class="ring" style="--p:${pct};width:170px;height:170px;margin:0 auto"><div style="width:140px;height:140px;background:transparent;color:#fff;font-family:var(--head);font-size:44px;background:rgba(0,0,0,.08)">${r.right}/${r.total}</div></div>
     <h2 style="font-size:28px;margin-top:18px">${r.understood ? 'Тема понята!' : 'Попробуй ещё раз'}</h2>
     <div class="row" style="margin-top:18px;justify-content:center">${r.award ? `<span class="chip" style="font-size:18px">⚡ +${r.award.xp} XP</span><span class="chip" style="font-size:18px">🪙 +${r.award.coins}</span>` : `<span class="chip">${r.alreadyCounted ? 'Уже засчитано раньше' : 'Без начисления'}</span>`}</div>
     ${r.achievements.map((a) => `<div class="card row" style="background:#fff;color:#14213D;margin-top:18px;text-align:left"><span class="ico" style="background:linear-gradient(135deg,#FFD84D,#FF8A3D);font-size:30px;width:64px;height:64px">${a.emoji}</span><div><div class="tiny" style="color:#FF8A3D;font-weight:800">НОВОЕ ДОСТИЖЕНИЕ</div><b>${esc(a.title)}</b>${a.unlocksTheme ? '<div class="tiny muted">Открыта новая тема в «Моём стиле»</div>' : ''}</div></div>`).join('')}
@@ -353,6 +357,7 @@ async function render() {
   const fn = screens[S.screen] || screens.welcome;
   const parent = S.view === 'parent';
   $app.className = `phone s-${parent ? 'parent' : S.screen} ${parent ? 'tunduk' : ''} ${!parent && S.me ? `m-${S.me.mode} t-${S.me.theme}` : ''}`;
+  document.querySelectorAll('#demo [data-demo=as],#demo [data-demo=parent]').forEach((x) => x.classList.toggle('on', x.dataset.demo === 'parent' ? parent : !parent && S.me?.id === x.dataset.id));
   const tc = parent ? '#1E5EF3' : !S.me ? '#3A5BFF' : { kids: '#FFC94D', teens: '#3A5BFF', senior: '#0B1530' }[S.me.mode];
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', tc);
   try {
@@ -456,6 +461,16 @@ document.getElementById('demo').addEventListener('click', async (ev) => {
   try {
     if (b.dataset.demo === 'close') return demoSheet(false);
     demoSheet(false);
+    if (b.dataset.demo === 'as') {
+      const r = await api('/api/dev/login-as', { method: 'POST', body: { studentId: b.dataset.id } });
+      S.auth = { accessToken: r.accessToken, refresh: r.refresh, deviceId: r.deviceId, name: r.student?.name };
+      mem.set('tk-auth', S.auth);
+      S.view = 'kid'; S.qr = null; S.test = null;
+      S.me = await api('/api/me');
+      log(`Вход: ${S.me.name} · ${S.me.modeTitle || S.me.mode}`);
+      toast(`${S.me.name} · ${{ kids: 'Малыши', teens: 'Школьники', senior: 'Старшеклассники' }[S.me.mode]}`);
+      return go('home');
+    }
     if (b.dataset.demo === 'parent') { S.view = S.view === 'parent' ? 'kid' : 'parent'; return render(); }
     if (b.dataset.demo === 'logout') { mem.del('tk-auth'); S.auth = null; S.me = null; S.qr = null; S.parentToken = null; S.view = 'kid'; return go('welcome'); }
     if (!S.me) return toast('Сначала войдите как ребёнок');
@@ -468,7 +483,7 @@ document.getElementById('demo').addEventListener('click', async (ev) => {
 });
 
 // ---------- нативное поведение ----------
-const mobile = matchMedia('(max-width: 760px)').matches;
+const mobile = matchMedia('(max-width: 760px), (hover: none) and (pointer: coarse)').matches;
 const standalone = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
 const $demo = document.getElementById('demo');
 function demoSheet(open) { if (mobile) $demo.classList.toggle('open', open); }
